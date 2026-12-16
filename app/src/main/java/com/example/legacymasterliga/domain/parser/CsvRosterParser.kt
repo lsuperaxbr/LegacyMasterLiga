@@ -47,6 +47,7 @@ object CsvRosterParser {
         var natCol = 6
         var shirtCol = 7
         var attrStartCol = 8
+        var externalIdCol = -1
 
         var startIndex = 0
 
@@ -68,7 +69,8 @@ object CsvRosterParser {
                     clean == "pos" || clean.contains("posição") || clean.contains("posicao") -> posCol = idx
                     clean.contains("ovr") || clean.contains("overall") || clean.contains("geral") -> ovrCol = idx
                     clean.contains("alt") || clean.contains("height") -> heightCol = idx
-                    clean.contains("pé") || clean.contains("pe") || clean.contains("foot") -> footCol = idx
+                    clean == "pé" || clean == "pe" || clean.contains("foot") -> footCol = idx
+                    clean.contains("id pes") || clean.contains("external") -> externalIdCol = idx
                     clean.contains("nac") || clean.contains("nation") -> natCol = idx
                     clean.contains("camisa") || clean.contains("shirt") || clean.contains("number") || clean == "no" -> shirtCol = idx
                     clean == "attack" || clean == "att" -> attrStartCol = idx
@@ -99,6 +101,7 @@ object CsvRosterParser {
             var nationality: String? = null
             var shirtNumber: Int? = null
             var attributesRaw: String? = null
+            val externalPlayerId = if (externalIdCol >= 0) tokens.getOrNull(externalIdCol)?.trim()?.takeIf { it.isNotBlank() } else null
 
             // Se a linha contiver mais de 4 colunas (formato estendido)
             if (tokens.size > 4) {
@@ -131,7 +134,8 @@ object CsvRosterParser {
                     preferredFoot = preferredFoot,
                     nationality = nationality,
                     shirtNumber = shirtNumber,
-                    attributesRaw = attributesRaw
+                    attributesRaw = attributesRaw,
+                    externalPlayerId = externalPlayerId
                 )
             )
         }

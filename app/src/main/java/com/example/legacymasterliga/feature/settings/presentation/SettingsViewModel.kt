@@ -218,6 +218,33 @@ class SettingsViewModel @Inject constructor(
         csvImportSummary.value = summary
     }
 
+    fun importPes6Base(inputStream: InputStream) = viewModelScope.launch(Dispatchers.IO) {
+        val leagueId = selectedLeagueId.value ?: uiState.value.leagues.firstOrNull()?.id
+        if (leagueId == null) {
+            message.value = "Nenhuma liga selecionada."
+            return@launch
+        }
+        runCatching {
+            val parsed = inputStream.use { CsvRosterParser.parse(it) }
+            val mappings = parsed.players.map { it.csvTeam }.distinct()
+                .map { CsvTeamMapping(csvTeam = it) }
+            importCsvRostersUseCase(
+                leagueId = leagueId,
+                mappings = mappings,
+                players = parsed.players,
+                parseErrors = parsed.errors,
+                createMissingClubs = true,
+                onProgress = { p -> csvImportProgress.value = p },
+            )
+        }.onSuccess { summary ->
+            csvImportSummary.value = summary
+            val total = summary.importedCountByClub.values.sum()
+            message.value = "Base PES 6 importada: $total jogadores em ${summary.importedCountByClub.size} clubes."
+        }.onFailure { error ->
+            message.value = "Falha ao importar a base PES 6: ${error.message}"
+        }
+    }
+
     fun dismissCsvImport() {
         csvParseResult.value = null
         csvExistingPlayerCount.value = 0

@@ -33,6 +33,9 @@ interface PlayerDao {
     @Query("SELECT * FROM players WHERE id = :id LIMIT 1")
     suspend fun findById(id: Long): PlayerEntity?
 
+    @Query("SELECT * FROM players WHERE externalPlayerId = :externalPlayerId LIMIT 1")
+    suspend fun findByExternalPlayerId(externalPlayerId: String): PlayerEntity?
+
     @Query("SELECT * FROM players WHERE clubId = :clubId AND name = :name COLLATE NOCASE LIMIT 1")
     suspend fun findByNameAndClub(clubId: Long, name: String): PlayerEntity?
 

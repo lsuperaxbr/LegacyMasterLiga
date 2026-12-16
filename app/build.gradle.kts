@@ -25,8 +25,8 @@ android {
         applicationId = "com.example.legacymasterliga"
         minSdk = 24
         targetSdk = 36
-        versionCode = 43
-        versionName = "1.0.0-rc01b3"
+        versionCode = 44
+        versionName = "1.0.0-rc01b4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

@@ -86,6 +86,7 @@ fun SettingsRoute(
         csvImportProgress = csvImportProgress,
         csvImportSummary = csvImportSummary,
         onImportCsvFile = viewModel::parseCsvStream,
+        onImportPes6Base = viewModel::importPes6Base,
         onConfirmCsvImport = viewModel::confirmCsvImport,
         onDismissCsvImport = viewModel::dismissCsvImport,
         onOpenSyncDiagnostic = onNavigateToDiagnostic
@@ -111,6 +112,7 @@ fun SettingsScreen(
     csvImportProgress: CsvImportProgress? = null,
     csvImportSummary: CsvImportSummary? = null,
     onImportCsvFile: (InputStream) -> Unit = {},
+    onImportPes6Base: (InputStream) -> Unit = {},
     onConfirmCsvImport: (List<CsvTeamMapping>) -> Unit = {},
     onDismissCsvImport: () -> Unit = {},
     onOpenSyncDiagnostic: () -> Unit = {}
@@ -316,6 +318,20 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Importar elencos (CSV)")
+                    }
+                    Text(
+                        "Base completa do PES 6 2025/26: 140 clubes e 3.651 jogadores com atributos. Clubes que faltam são criados; jogadores já importados são atualizados, sem apagar seus dados.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(
+                        onClick = {
+                            runCatching {
+                                onImportPes6Base(context.assets.open("pes6_base_2025_26.csv"))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Importar base PES 6 2025/26")
                     }
                 }
 

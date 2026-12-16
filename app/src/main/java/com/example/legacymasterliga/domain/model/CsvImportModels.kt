@@ -11,6 +11,7 @@ data class CsvRawPlayer(
     val nationality: String? = null,
     val shirtNumber: Int? = null,
     val attributesRaw: String? = null,
+    val externalPlayerId: String? = null,
 )
 
 data class CsvParseResult(
