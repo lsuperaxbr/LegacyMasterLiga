@@ -6,7 +6,9 @@ import org.junit.Test
 class OnlineSportsSyncDeterministicKeysTest {
 
     private fun sanitizeKey(name: String): String {
-        return name.trim().lowercase()
+        val normalized = java.text.Normalizer.normalize(name.trim(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+        return normalized.lowercase()
             .replace(Regex("[^a-z0-9]+"), "_")
             .trim('_')
             .ifBlank { "item" }

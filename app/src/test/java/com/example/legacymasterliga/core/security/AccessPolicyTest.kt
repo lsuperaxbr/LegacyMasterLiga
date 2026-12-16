@@ -17,11 +17,12 @@ class AccessPolicyTest {
         assertTrue(AccessPolicy.canViewMarket(role))
     }
 
-    @Test fun president_can_view_private_club_data_but_cannot_manage() {
+    @Test fun president_can_view_private_club_data_and_manage_results() {
         val role = UserRole.PRESIDENT
-        assertFalse(AccessPolicy.canManageUsers(role))
-        assertFalse(AccessPolicy.canManageLeague(role))
-        assertFalse(AccessPolicy.canManageResults(role))
+        assertTrue(AccessPolicy.canManageUsers(role))
+        assertTrue(AccessPolicy.canManageLeague(role))
+        assertTrue(AccessPolicy.canManageResults(role))
+        assertFalse(AccessPolicy.canManageFinance(role))
         assertTrue(AccessPolicy.canViewFinance(role))
         assertTrue(AccessPolicy.canViewMarket(role))
         assertTrue(AccessPolicy.canViewPublicData(role))

@@ -45,12 +45,10 @@ class CupIsolationPolicyTest {
 
     @Test
     fun `cup entry never targets standings or schedule`() {
-        val route = LegacyNavigationMenu.dashboard(com.example.legacymasterliga.core.model.UserRole.ADMINISTRATOR)
-            .single { it.title == "Copa" }
-            .route
+        val items = LegacyNavigationMenu.dashboard(com.example.legacymasterliga.core.model.UserRole.ADMINISTRATOR)
 
-        assertEquals("cup?leagueId=0&competitionId=0&seasonId=0", route)
-        assertFalse(route.startsWith("standings"))
-        assertFalse(route.startsWith("schedule"))
+        assertTrue(items.none { it.title == "Copa" })
+        assertTrue(items.none { it.route.startsWith("standings") })
+        assertTrue(items.none { it.route.startsWith("schedule") })
     }
 }

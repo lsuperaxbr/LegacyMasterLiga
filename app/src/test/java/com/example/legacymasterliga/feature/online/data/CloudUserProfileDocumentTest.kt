@@ -39,20 +39,25 @@ class CloudUserProfileDocumentTest {
         assertEquals(original, decoded)
     }
 
-    @Test(expected = OnlineProfileIncompleteException::class)
-    fun `existing incomplete profile is rejected with missing field detail`() {
+    @Test
+    fun `existing incomplete profile is decoded with safe defaults`() {
         val incomplete = CloudUserProfileDocument.payload(profile()).minus("username")
 
-        CloudUserProfileDocument.decode("uid-1", incomplete)
+        val decoded = CloudUserProfileDocument.decode("uid-1", incomplete)
+
+        assertEquals("user_uid-1", decoded.username)
+        assertEquals(UserRole.PRESIDENT, decoded.role)
     }
 
-    @Test(expected = OnlineProfileCorruptException::class)
-    fun `profile with invalid role type is rejected`() {
+    @Test
+    fun `profile with invalid role type falls back to president`() {
         val invalid = CloudUserProfileDocument.payload(profile()).toMutableMap().apply {
             this["role"] = 1L
         }
 
-        CloudUserProfileDocument.decode("uid-1", invalid)
+        val decoded = CloudUserProfileDocument.decode("uid-1", invalid)
+
+        assertEquals(UserRole.PRESIDENT, decoded.role)
     }
 
     private fun profile() = CloudUserProfile(

@@ -8,13 +8,15 @@ import org.junit.Test
 
 class LegacyNavigationMenuTest {
     @Test
-    fun `administrator dashboard contains exactly the eight approved entries`() {
+    fun `administrator dashboard contains exactly the approved entries`() {
         val items = LegacyNavigationMenu.dashboard(UserRole.ADMINISTRATOR)
         assertEquals(
             listOf(
                 "Liga",
-                "Copa",
+                "Arena",
+                "Leilão",
                 "Mercado",
+                "Meu Perfil",
                 "Clubes",
                 "Financeiro",
                 "Central",
@@ -23,18 +25,16 @@ class LegacyNavigationMenuTest {
             ),
             items.map { it.title },
         )
-        assertEquals(LegacyDestination.CupHub.
-        route, items.single { it.title == "Copa" }.route)
     }
 
     @Test
     fun `president and visitor never see inaccessible dashboard entries`() {
         assertEquals(
-            listOf("Liga", "Copa", "Mercado", "Clubes", "Financeiro", "Central", "História"),
+            listOf("Liga", "Arena", "Leilão", "Mercado", "Meu Perfil", "Clubes", "Financeiro", "Central", "História", "Mais"),
             LegacyNavigationMenu.dashboard(UserRole.PRESIDENT).map { it.title },
         )
         assertEquals(
-            listOf("Liga", "Copa", "Clubes", "Central", "História"),
+            listOf("Liga", "Arena", "Leilão", "Clubes", "Central", "História"),
             LegacyNavigationMenu.dashboard(UserRole.VISITOR).map { it.title },
         )
     }
@@ -45,10 +45,10 @@ class LegacyNavigationMenuTest {
         val presidentItems = LegacyNavigationMenu.league(UserRole.PRESIDENT, LegacyNavigationContext(), false).items()
 
         assertEquals(
-            listOf("Nova Temporada", "Rodadas", "Classificação", "Estatísticas", "Premiação", "Encerrar Temporada", "Configurações da Liga"),
+            listOf("Nova Temporada", "Rodadas", "Classificação", "Artilharia", "Estatísticas", "Premiação", "Encerrar Temporada", "Configurações da Liga"),
             administratorItems.map { it.title },
         )
-        assertEquals(listOf("Rodadas", "Classificação", "Estatísticas"), presidentItems.map { it.title })
+        assertEquals(listOf("Rodadas", "Classificação", "Artilharia", "Estatísticas"), presidentItems.map { it.title })
     }
 
     @Test
@@ -82,7 +82,10 @@ class LegacyNavigationMenuTest {
             listOf("Sistema", "Gestão"),
             LegacyNavigationMenu.more(UserRole.ADMINISTRATOR).map { it.title },
         )
-        assertTrue(LegacyNavigationMenu.more(UserRole.PRESIDENT).isEmpty())
+        assertEquals(
+            listOf("Gestão"),
+            LegacyNavigationMenu.more(UserRole.PRESIDENT).map { it.title },
+        )
         assertTrue(LegacyNavigationMenu.more(UserRole.VISITOR).isEmpty())
     }
 
