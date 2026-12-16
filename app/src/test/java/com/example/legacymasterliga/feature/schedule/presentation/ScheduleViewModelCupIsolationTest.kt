@@ -86,6 +86,8 @@ class ScheduleViewModelCupIsolationTest {
         override suspend fun updateMarketStatus(playerId: Long, status: com.example.legacymasterliga.core.model.MarketStatus, price: Long?) = Unit
         override suspend fun updateClubPlayersMarket(clubId: Long, status: com.example.legacymasterliga.core.model.MarketStatus, price: Long?) = Unit
         override suspend fun deletePlayer(playerId: Long) = Unit
+        override suspend fun deletePlayersByClub(clubId: Long) = Unit
+        override suspend fun hasClubPlayedMatches(clubId: Long): Boolean = false
     }
 
     private class RecordingScheduleRepository : ScheduleRepository {
