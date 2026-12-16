@@ -63,17 +63,18 @@ object CsvRosterParser {
             startIndex = 1
             firstTokens.forEachIndexed { idx, token ->
                 val clean = token.lowercase()
-                when {
-                    clean.contains("team") || clean.contains("time") || clean.contains("club") || clean.contains("equipe") -> teamCol = idx
-                    clean.contains("name") || clean.contains("nome") || clean.contains("player") || clean.contains("jogador") -> nameCol = idx
-                    clean == "pos" || clean.contains("posição") || clean.contains("posicao") -> posCol = idx
-                    clean.contains("ovr") || clean.contains("overall") || clean.contains("geral") -> ovrCol = idx
-                    clean.contains("alt") || clean.contains("height") -> heightCol = idx
-                    clean == "pé" || clean == "pe" || clean.contains("foot") -> footCol = idx
-                    clean.contains("id pes") || clean.contains("external") -> externalIdCol = idx
-                    clean.contains("nac") || clean.contains("nation") -> natCol = idx
-                    clean.contains("camisa") || clean.contains("shirt") || clean.contains("number") || clean == "no" -> shirtCol = idx
-                    clean == "attack" || clean == "att" -> attrStartCol = idx
+                // Comparações exatas: "TEAM WORK" (atributo) não pode virar a coluna do time.
+                when (clean) {
+                    "team", "time", "club", "clube", "equipe" -> teamCol = idx
+                    "name", "nome", "player", "jogador" -> nameCol = idx
+                    "pos", "posição", "posicao", "position" -> posCol = idx
+                    "ovr", "overall", "geral" -> ovrCol = idx
+                    "altura", "height", "alt" -> heightCol = idx
+                    "pé", "pe", "foot" -> footCol = idx
+                    "id pes", "external", "external id" -> externalIdCol = idx
+                    "nacionalidade", "nationality", "nac" -> natCol = idx
+                    "camisa", "shirt", "number", "no", "número", "numero" -> shirtCol = idx
+                    "attack", "att" -> attrStartCol = idx
                 }
             }
         }
