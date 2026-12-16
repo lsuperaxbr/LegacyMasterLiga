@@ -13,6 +13,7 @@ class CupEngineTest {
             8 to CupEngine.QUARTER_FINALS,
             16 to CupEngine.ROUND_OF_16,
             32 to CupEngine.ROUND_OF_32,
+            64 to CupEngine.ROUND_OF_64,
         )
         expected.forEach { (clubCount, label) ->
             val fixtures = CupEngine.openingRound((1L..clubCount.toLong()).toList(), legs = 1)

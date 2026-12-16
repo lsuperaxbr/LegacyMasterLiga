@@ -4,6 +4,7 @@ package com.example.legacymasterliga.feature.schedule.domain
 object CupEngine {
     const val STAGE = "KNOCKOUT"
     const val PRELIMINARY = "Fase Preliminar"
+    const val ROUND_OF_64 = "Trinta e dois-avos de Final"
     const val ROUND_OF_32 = "Dezesseis-avos de Final"
     const val ROUND_OF_16 = "Oitavas de Final"
     const val QUARTER_FINALS = "Quartas de Final"
@@ -69,6 +70,7 @@ object CupEngine {
         8 -> QUARTER_FINALS
         16 -> ROUND_OF_16
         32 -> ROUND_OF_32
+        64 -> ROUND_OF_64
         else -> "Fase de $entrantCount clubes"
     }
 

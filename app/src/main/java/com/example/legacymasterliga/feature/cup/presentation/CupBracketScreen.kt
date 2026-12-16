@@ -81,20 +81,14 @@ fun CupBracketScreen(
         }
 
         // --- Lógica de Processamento do Chaveamento ---
-        val phaseOrder = listOf(
-            CupEngine.PRELIMINARY,
-            CupEngine.ROUND_OF_32,
-            CupEngine.ROUND_OF_16,
-            CupEngine.QUARTER_FINALS,
-            CupEngine.SEMI_FINALS,
-            CupEngine.FINAL,
-        )
-
-        // Agrupar rodadas por rótulo de fase
+        // Agrupar rodadas por rótulo de fase e ordenar pela rodada mais antiga de cada fase.
+        // Isso inclui fases grandes (ex.: 64 clubes) e rótulos antigos sem lista fixa.
         val roundsByPhase = state.rounds.groupBy { it.stageLabel ?: "Mata-mata" }
+        val orderedLabels = roundsByPhase.entries
+            .sortedBy { (_, phaseRounds) -> phaseRounds.minOf { it.number } }
+            .map { it.key }
 
-        // Processar as fases na ordem correta
-        val processedPhases = phaseOrder.mapNotNull { label ->
+        val processedPhases = orderedLabels.mapNotNull { label ->
             val phaseRounds = roundsByPhase[label] ?: return@mapNotNull null
             val allMatches = phaseRounds.flatMap { it.matches }
             
