@@ -13,6 +13,7 @@ class LegacyNavigationMenuTest {
         assertEquals(
             listOf(
                 "Liga",
+                "Copa",
                 "Arena",
                 "Leilão",
                 "Mercado",
@@ -30,11 +31,11 @@ class LegacyNavigationMenuTest {
     @Test
     fun `president and visitor never see inaccessible dashboard entries`() {
         assertEquals(
-            listOf("Liga", "Arena", "Leilão", "Mercado", "Meu Perfil", "Clubes", "Financeiro", "Central", "História", "Mais"),
+            listOf("Liga", "Copa", "Arena", "Leilão", "Mercado", "Meu Perfil", "Clubes", "Financeiro", "Central", "História", "Mais"),
             LegacyNavigationMenu.dashboard(UserRole.PRESIDENT).map { it.title },
         )
         assertEquals(
-            listOf("Liga", "Arena", "Leilão", "Clubes", "Central", "História"),
+            listOf("Liga", "Copa", "Arena", "Leilão", "Clubes", "Central", "História"),
             LegacyNavigationMenu.dashboard(UserRole.VISITOR).map { it.title },
         )
     }

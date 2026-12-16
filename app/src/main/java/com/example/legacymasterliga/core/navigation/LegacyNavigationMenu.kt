@@ -56,6 +56,7 @@ object LegacyNavigationMenu {
 
         return buildList {
             add(item("Liga", "Sua central única de competição", LegacyMenuIcon.LEAGUE, LegacyDestination.LeagueHub.createRoute()))
+            add(item("Copa", "Mata-mata e chaveamento", LegacyMenuIcon.CUP, LegacyDestination.CupHub.route))
             add(item("Arena", "Duelos de aposta direta", LegacyMenuIcon.ARENA, LegacyDestination.Arena.route))
             add(item("Leilão", "Lances em jogadores do Banco", LegacyMenuIcon.MARKET, LegacyDestination.AuctionList.route))
             if (role != UserRole.VISITOR) {
