@@ -34,6 +34,11 @@ jobs:
           chmod +x gradlew
           ./gradlew testDebugUnitTest --stacktrace
 
+      - name: Prepare RC google-services.json
+        run: |
+          mkdir -p app/src/rc
+          sed 's/"package_name": "com.example.legacymasterliga"/"package_name": "com.example.legacymasterliga.rc"/' app/google-services.json > app/src/rc/google-services.json
+
       - name: Build RC APK
         run: ./gradlew assembleRc --stacktrace
 
