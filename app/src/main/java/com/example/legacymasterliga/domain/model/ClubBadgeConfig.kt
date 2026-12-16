@@ -95,8 +95,15 @@ data class ClubBadgeConfig(
             return DEFAULT
         }
 
+        // Regex pre-compiladas: fromJson e chamado na composicao dos escudos
+        // e nao deve compilar padroes novos a cada recomposicao.
+        private val jsonValuePatterns: Map<String, Regex> = listOf(
+            "shape", "pattern", "primaryColor", "secondaryColor", "accentColor", "symbol",
+        ).associateWith { key -> Regex(""""$key"\s*:\s*"([^"]+)"""") }
+
         private fun extractJsonValue(json: String, key: String): String? {
-            val pattern = Regex(""""$key"\s*:\s*"([^"]+)"""")
+            val pattern = jsonValuePatterns[key]
+                ?: Regex(""""$key"\s*:\s*"([^"]+)"""")
             return pattern.find(json)?.groupValues?.get(1)
         }
     }

@@ -19,6 +19,12 @@ interface StandingDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(standings: List<StandingEntity>)
 
+    @Query("SELECT * FROM standings WHERE seasonId = :seasonId")
+    suspend fun findBySeason(seasonId: Long): List<StandingEntity>
+
+    @Query("DELETE FROM standings WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>): Int
+
     @Query("DELETE FROM standings WHERE seasonId = :seasonId")
     suspend fun deleteBySeason(seasonId: Long): Int
 

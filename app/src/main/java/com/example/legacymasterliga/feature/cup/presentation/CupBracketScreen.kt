@@ -108,6 +108,14 @@ fun CupBracketScreen(
         }
 
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            if (state.isSaving) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(
+                    text = "Salvando resultado...",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxSize()

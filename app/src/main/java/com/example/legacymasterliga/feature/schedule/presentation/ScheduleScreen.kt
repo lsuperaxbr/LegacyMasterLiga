@@ -45,6 +45,7 @@ fun ScheduleRoute(
     val filterableClubs by viewModel.filterableClubs.collectAsStateWithLifecycle()
     val filterClubA by viewModel.filterClubA.collectAsStateWithLifecycle()
     val filterClubB by viewModel.filterClubB.collectAsStateWithLifecycle()
+    val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
 
     if (state.isCupRouteBlocked) {
         LaunchedEffect(Unit) { onCupBlocked() }
@@ -68,6 +69,7 @@ fun ScheduleRoute(
         onFeedbackConsumed = viewModel::clearFeedback,
         onLoadRosters = viewModel::loadRosters,
         initialTab = viewModel.initialTabIndex,
+        isSaving = isSaving,
     )
 }
 
@@ -90,6 +92,7 @@ fun ScheduleScreen(
     onFeedbackConsumed: () -> Unit,
     onLoadRosters: (Long, Long) -> Unit,
     initialTab: Int = 0,
+    isSaving: Boolean = false,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var editingMatch by remember { mutableStateOf<ScheduleMatch?>(null) }
@@ -136,6 +139,14 @@ fun ScheduleScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            if (isSaving) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(
+                    text = "Salvando resultado...",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
             val selectedSeason = state.seasons.firstOrNull { it.seasonId == state.selectedSeasonId }
             val isCup = selectedSeason?.format == CompetitionFormat.KNOCKOUT || selectedSeason?.format == CompetitionFormat.GROUPS_AND_KNOCKOUT
             

@@ -20,6 +20,7 @@ import com.example.legacymasterliga.feature.results.domain.Standing
 import com.example.legacymasterliga.feature.schedule.domain.CupEngine
 import com.example.legacymasterliga.feature.news.domain.MatchFinishedEvent
 import com.example.legacymasterliga.feature.news.domain.NewsEventPublisher
+import com.example.legacymasterliga.core.performance.PerformanceMonitor
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +40,7 @@ class RoomResultsRepository @Inject constructor(
     private val auditLogger: AuditLogger,
     private val closureRepository: SeasonClosureRepository,
     private val goalEventDao: com.example.legacymasterliga.core.database.dao.GoalEventDao,
+    private val performanceMonitor: PerformanceMonitor,
 ) : ResultsRepository {
     override fun observeStandings(seasonId: Long): Flow<List<Standing>> =
         standingDao.observeTable(seasonId).map { rows ->
@@ -116,8 +118,30 @@ class RoomResultsRepository @Inject constructor(
     }
 
     override suspend fun saveResult(
-        matchId: Long, 
-        homeScore: Int, 
+        matchId: Long,
+        homeScore: Int,
+        awayScore: Int,
+        penaltiesHome: Int?,
+        penaltiesAway: Int?,
+        winnerClubId: Long?,
+        goals: List<com.example.legacymasterliga.feature.results.domain.GoalRecord>,
+        homeYellowCards: Int,
+        homeRedCards: Int,
+        awayYellowCards: Int,
+        awayRedCards: Int
+    ) {
+        performanceMonitor.measureSuspend("results.save_result") {
+            saveResultInternal(
+                matchId, homeScore, awayScore, penaltiesHome, penaltiesAway,
+                winnerClubId, goals, homeYellowCards, homeRedCards,
+                awayYellowCards, awayRedCards,
+            )
+        }
+    }
+
+    private suspend fun saveResultInternal(
+        matchId: Long,
+        homeScore: Int,
         awayScore: Int,
         penaltiesHome: Int?,
         penaltiesAway: Int?,
@@ -139,7 +163,9 @@ class RoomResultsRepository @Inject constructor(
             val competition = requireNotNull(competitionDao.findById(season.competitionId)) { "Competição não encontrada." }
 
             // Rotina de limpeza de duplicatas (BUG-RC1-003)
-            val duplicates = matchDao.findDuplicateMatchIds(match.seasonId)
+            val duplicates = performanceMonitor.measureSuspend("results.duplicate_cleanup") {
+                matchDao.findDuplicateMatchIds(match.seasonId)
+            }
             if (duplicates.isNotEmpty()) {
                 matchDao.deleteByIds(duplicates)
                 auditLogger.log("SYSTEM", "CLEANUP", "SEASON", season.id, competition.leagueId, 
@@ -235,7 +261,9 @@ class RoomResultsRepository @Inject constructor(
                 "Placar: ${homeClub.name} $homeScore x $awayScore ${awayClub.name}${if (finalWinnerId != null) " (Vencedor: ${if (finalWinnerId == match.homeClubId) homeClub.name else awayClub.name}${if (reason != null) " [$reason]" else ""})" else ""}", null)
 
             if (isKnockout) {
-                val cupFinished = checkAndAdvanceKnockoutInternal(season.id, competition, match.roundId)
+                val cupFinished = performanceMonitor.measureSuspend("results.knockout_advance") {
+                    checkAndAdvanceKnockoutInternal(season.id, competition, match.roundId)
+                }
                 if (cupFinished && competition.type == com.example.legacymasterliga.core.model.CompetitionType.CUP) {
                     completedCupSeasonId = season.id
                 }
@@ -416,18 +444,20 @@ class RoomResultsRepository @Inject constructor(
     }
 
     override suspend fun rebuildStandings(seasonId: Long) {
+        performanceMonitor.measureSuspend("results.rebuild_standings") {
+            rebuildStandingsInternal(seasonId)
+        }
+    }
+
+    private suspend fun rebuildStandingsInternal(seasonId: Long) {
         val season = requireNotNull(seasonDao.findById(seasonId)) { "Temporada não encontrada." }
         val competition = requireNotNull(competitionDao.findById(season.competitionId)) { "Competição não encontrada." }
         
-        Log.d("StandingsAudit", "--- INICIANDO REBUILD STANDINGS ---")
-        Log.d("StandingsAudit", "Competição: ${competition.name} (#${competition.id}) | Tipo: ${competition.type}")
-        Log.d("StandingsAudit", "Temporada: ${season.name} (#$seasonId)")
 
         val accumulators = mutableMapOf<Pair<Long, Int?>, MutableStanding>()
 
         // 1. Fonte primária: Participantes inscritos (Garante que clubes apareçam mesmo com 0 jogos)
         val participants = participantDao.findActiveBySeason(seasonId)
-        Log.d("StandingsAudit", "Participantes encontrados: ${participants.size}")
         
         // 2. Tentar descobrir grupos via partidas existentes (para Copas)
         val allMatches = matchDao.findBySeason(seasonId)
@@ -439,12 +469,10 @@ class RoomResultsRepository @Inject constructor(
             // Se for COPA com grupos, pegará o index do grupo.
             val gIdx = if (competition.type == com.example.legacymasterliga.core.model.CompetitionType.LEAGUE) null else clubGroupMap[p.clubId]
             accumulators[Pair(p.clubId, gIdx)] = MutableStanding()
-            Log.d("StandingsAudit", "Clube inicializado: ID ${p.clubId} | Grupo: $gIdx")
         }
 
         // 3. Processar partidas finalizadas para atualizar estatísticas
         val finishedMatches = allMatches.filter { it.status == com.example.legacymasterliga.core.model.MatchStatus.FINISHED }
-        Log.d("StandingsAudit", "Partidas finalizadas para processar: ${finishedMatches.size}")
 
         finishedMatches.forEach { match ->
             // Regra de Classificação: Apenas partidas de pontos corridos (REGULAR) ou Grupos (GROUPS) somam na tabela.
@@ -458,7 +486,6 @@ class RoomResultsRepository @Inject constructor(
             val homeKey = if (competition.type == com.example.legacymasterliga.core.model.CompetitionType.LEAGUE) Pair(match.homeClubId, null) else Pair(match.homeClubId, match.groupIndex)
             val awayKey = if (competition.type == com.example.legacymasterliga.core.model.CompetitionType.LEAGUE) Pair(match.awayClubId, null) else Pair(match.awayClubId, match.groupIndex)
             
-            Log.d("StandingsAudit", "Processando: [${match.stage}] ${match.homeClubId} $hScore x $aScore ${match.awayClubId} | Grupo da partida: ${match.groupIndex} | Chave H: $homeKey")
 
             val home = accumulators[homeKey]
             val away = accumulators[awayKey]
@@ -497,11 +524,17 @@ class RoomResultsRepository @Inject constructor(
             }
         }
 
+        // Escrita diferencial: grava apenas linhas novas/alteradas e remove
+        // apenas clubes que sairam da temporada. Evita apagar e regravar a
+        // tabela inteira a cada resultado, o que invalidava todos os
+        // observadores e forcava recargas em cascata nas telas.
         database.withTransaction {
-            standingDao.deleteBySeason(seasonId)
-            val entities = accumulators.map { (key, value) ->
-                Log.d("StandingsAudit", "Gravando Clube ${key.first}: PTS=${value.points}, J=${value.played}, V=${value.wins}, E=${value.draws}, D=${value.losses}, GP=${value.goalsFor}, GC=${value.goalsAgainst}, SG=${value.goalsFor - value.goalsAgainst}")
-                StandingEntity(
+            val existingByClub = standingDao.findBySeason(seasonId).associateBy { it.clubId }
+            val now = System.currentTimeMillis()
+            val changed = accumulators.mapNotNull { (key, value) ->
+                val current = existingByClub[key.first]
+                val candidate = StandingEntity(
+                    id = current?.id ?: 0,
                     seasonId = seasonId,
                     clubId = key.first,
                     groupIndex = key.second,
@@ -513,12 +546,17 @@ class RoomResultsRepository @Inject constructor(
                     goalsAgainst = value.goalsAgainst,
                     goalDifference = value.goalsFor - value.goalsAgainst,
                     points = value.points,
+                    updatedAt = current?.updatedAt ?: now,
                 )
+                if (current == candidate) null else candidate.copy(updatedAt = now)
             }
-            standingDao.upsertAll(entities)
-            Log.d("StandingsAudit", "Total de linhas gravadas: ${entities.size}")
+            if (changed.isNotEmpty()) standingDao.upsertAll(changed)
+            val activeClubIds = accumulators.keys.map { it.first }.toSet()
+            val staleIds = existingByClub.values
+                .filter { it.clubId !in activeClubIds }
+                .map { it.id }
+            if (staleIds.isNotEmpty()) standingDao.deleteByIds(staleIds)
         }
-        Log.d("StandingsAudit", "--- REBUILD STANDINGS CONCLUÍDO ---")
     }
 
     private data class MutableStanding(

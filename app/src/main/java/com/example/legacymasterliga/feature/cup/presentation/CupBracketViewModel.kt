@@ -19,6 +19,7 @@ data class CupBracketUiState(
     val competitionName: String = "",
     val isLoading: Boolean = true,
     val feedback: String? = null,
+    val isSaving: Boolean = false,
     val canManage: Boolean = false,
     val ownClubIds: List<Long> = emptyList()
 )
@@ -34,6 +35,7 @@ class CupBracketViewModel @Inject constructor(
 
     private val seasonId: Long = checkNotNull(savedStateHandle["seasonId"])
     private val _feedback = MutableStateFlow<String?>(null)
+    private val _isSaving = MutableStateFlow(false)
 
     private val user = authRepository.currentUser
     private val presidentClubs = user.flatMapLatest { current -> 
@@ -44,8 +46,9 @@ class CupBracketViewModel @Inject constructor(
         scheduleRepository.observeSchedule(seasonId),
         user,
         presidentClubs,
-        _feedback
-    ) { rounds, currentUser, ownClubs, message ->
+        _feedback,
+        _isSaving
+    ) { rounds, currentUser, ownClubs, message, saving ->
         val knockoutRounds = rounds.filter { it.stage == "KNOCKOUT" }
         val ownIds = ownClubs.map { it.id }
         
@@ -54,14 +57,18 @@ class CupBracketViewModel @Inject constructor(
             competitionName = knockoutRounds.firstOrNull()?.name?.substringBefore(" -") ?: "Copa",
             isLoading = false,
             feedback = message,
+            isSaving = saving,
             canManage = currentUser?.role == UserRole.ADMINISTRATOR || currentUser?.role == UserRole.PRESIDENT,
             ownClubIds = ownIds
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CupBracketUiState())
 
     fun saveResult(matchId: Long, homeScore: Int, awayScore: Int, winnerId: Long?) {
+        if (_isSaving.value) return
         viewModelScope.launch {
-            runCatching {
+            _isSaving.value = true
+            try {
+                runCatching {
                 resultsRepository.saveResult(
                     matchId = matchId,
                     homeScore = homeScore,
@@ -70,10 +77,13 @@ class CupBracketViewModel @Inject constructor(
                     penaltiesAway = null,
                     winnerClubId = winnerId
                 )
-            }.onSuccess {
-                _feedback.value = "Resultado salvo!"
-            }.onFailure { e ->
-                _feedback.value = e.message ?: "Erro ao salvar resultado."
+                }.onSuccess {
+                    _feedback.value = "Resultado salvo!"
+                }.onFailure { e ->
+                    _feedback.value = e.message ?: "Erro ao salvar resultado."
+                }
+            } finally {
+                _isSaving.value = false
             }
         }
     }

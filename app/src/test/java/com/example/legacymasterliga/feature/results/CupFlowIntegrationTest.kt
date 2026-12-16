@@ -18,6 +18,7 @@ import com.example.legacymasterliga.feature.audit.domain.AuditLogger
 import com.example.legacymasterliga.feature.news.domain.NewsEvent
 import com.example.legacymasterliga.feature.news.domain.NewsEventPublisher
 import com.example.legacymasterliga.feature.results.data.RoomResultsRepository
+import com.example.legacymasterliga.core.performance.PerformanceMonitor
 import com.example.legacymasterliga.feature.schedule.data.RoomScheduleRepository
 import com.example.legacymasterliga.feature.closure.data.RoomSeasonClosureRepository
 import kotlinx.coroutines.flow.first
@@ -51,7 +52,7 @@ class CupFlowIntegrationTest {
         results = RoomResultsRepository(
             database, database.matchDao(), database.roundDao(), database.standingDao(),
             database.seasonDao(), database.competitionDao(), database.competitionParticipantDao(),
-            database.clubDao(), NoOpNewsPublisher, NoOpAuditLogger, closure, database.goalEventDao()
+            database.clubDao(), NoOpNewsPublisher, NoOpAuditLogger, closure, database.goalEventDao(), PerformanceMonitor()
         )
         schedule = RoomScheduleRepository(
             database, database.competitionDao(), database.seasonDao(), database.competitionParticipantDao(),

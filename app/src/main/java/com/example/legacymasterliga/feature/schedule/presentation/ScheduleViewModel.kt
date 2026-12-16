@@ -43,6 +43,8 @@ class ScheduleViewModel @Inject constructor(
     private val selectedSeasonId = MutableStateFlow(savedStateHandle.get<Long>("seasonId")?.takeIf { it > 0L })
     val initialTabIndex: Int = if (savedStateHandle.get<String>("tab") == "bracket") 1 else 0
     private val isGenerating = MutableStateFlow(false)
+    private val _isSaving = MutableStateFlow(false)
+    val isSaving: StateFlow<Boolean> = _isSaving
     private val feedback = MutableStateFlow<String?>(null)
 
     private val homeRoster = MutableStateFlow<List<com.example.legacymasterliga.domain.model.Player>>(emptyList())
@@ -186,16 +188,21 @@ class ScheduleViewModel @Inject constructor(
         ay: Int = 0,
         ar: Int = 0
     ) {
-        if (cupRouteBlocked.value) return
+        if (cupRouteBlocked.value || _isSaving.value) return
         viewModelScope.launch {
-            runCatching {
-                resultsRepository.saveResult(
-                    matchId, homeScore, awayScore, penaltiesHome, penaltiesAway, winnerId, goals,
-                    hy, hr, ay, ar
-                )
+            _isSaving.value = true
+            try {
+                runCatching {
+                    resultsRepository.saveResult(
+                        matchId, homeScore, awayScore, penaltiesHome, penaltiesAway, winnerId, goals,
+                        hy, hr, ay, ar
+                    )
+                }
+                    .onSuccess { feedback.value = "Resultado salvo e classificação atualizada." }
+                    .onFailure { error -> feedback.value = error.message ?: "Não foi possível salvar o resultado." }
+            } finally {
+                _isSaving.value = false
             }
-                .onSuccess { feedback.value = "Resultado salvo e classificação atualizada." }
-                .onFailure { error -> feedback.value = error.message ?: "Não foi possível salvar o resultado." }
         }
     }
 
