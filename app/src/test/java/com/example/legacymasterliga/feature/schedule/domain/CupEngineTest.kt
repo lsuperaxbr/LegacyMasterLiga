@@ -12,6 +12,7 @@ class CupEngineTest {
             4 to CupEngine.SEMI_FINALS,
             8 to CupEngine.QUARTER_FINALS,
             16 to CupEngine.ROUND_OF_16,
+            32 to CupEngine.ROUND_OF_32,
         )
         expected.forEach { (clubCount, label) ->
             val fixtures = CupEngine.openingRound((1L..clubCount.toLong()).toList(), legs = 1)
@@ -25,6 +26,14 @@ class CupEngineTest {
         val fixtures = CupEngine.openingRound((1L..10L).toList(), legs = 1)
         assertEquals(2, fixtures.size)
         assertEquals(setOf(7L, 8L, 9L, 10L), fixtures.flatMap { listOf(it.homeClubId, it.awayClubId) }.toSet())
+        assertEquals(setOf(CupEngine.PRELIMINARY), fixtures.map { it.stageLabel }.toSet())
+    }
+
+    @Test
+    fun `twenty clubs create four preliminary ties and twelve byes`() {
+        val fixtures = CupEngine.openingRound((1L..20L).toList(), legs = 1)
+        assertEquals(4, fixtures.size)
+        assertEquals((13L..20L).toSet(), fixtures.flatMap { listOf(it.homeClubId, it.awayClubId) }.toSet())
         assertEquals(setOf(CupEngine.PRELIMINARY), fixtures.map { it.stageLabel }.toSet())
     }
 

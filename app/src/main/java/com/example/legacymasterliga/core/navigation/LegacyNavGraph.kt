@@ -27,7 +27,6 @@ import com.example.legacymasterliga.feature.cup.presentation.CupSetupRoute
 import com.example.legacymasterliga.feature.cup.presentation.CupBracketRoute
 import com.example.legacymasterliga.feature.cup.presentation.CupListRoute
 import com.example.legacymasterliga.feature.cup.presentation.CupPrizeConfigRoute
-import com.example.legacymasterliga.feature.cup.presentation.CupComingSoonScreen
 import com.example.legacymasterliga.feature.login.presentation.LoginScreen
 import com.example.legacymasterliga.feature.login.presentation.LoginViewModel
 import com.example.legacymasterliga.feature.results.presentation.StandingsRoute
@@ -117,7 +116,12 @@ fun LegacyNavGraph(rootViewModel: RootViewModel = hiltViewModel()) {
             )
         }
         composable(LegacyDestination.CupHub.route) {
-            CupComingSoonScreen(onBack = navController::navigateUp)
+            CupListRoute(
+                onBack = navController::navigateUp,
+                onOpenCup = { seasonId -> navController.navigate(LegacyDestination.CupBracket.createRoute(seasonId)) },
+                onOpenPrizeConfig = { competitionId -> navController.navigate(LegacyDestination.CupPrizeConfig.createRoute(competitionId)) },
+                onNavigateToSetup = { navController.navigate(LegacyDestination.CupSetup.route) }
+            )
         }
         composable("cup_list") {
             CupListRoute(

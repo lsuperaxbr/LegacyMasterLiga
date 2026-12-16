@@ -53,7 +53,7 @@ class CupSetupViewModel @Inject constructor(
     private val leagues = leagueRepository.observeAll()
     private val clubs = _selectedLeagueId.flatMapLatest { leagueId ->
         if (leagueId == null) flowOf(emptyList())
-        else clubRepository.observeManagedByLeague(leagueId).map { list -> list.filter { !it.isBank } }
+        else clubRepository.observeManagedByLeague(leagueId).map { list -> list.filter { !it.isBank && it.isActive } }
     }
 
     val uiState: StateFlow<CupSetupUiState> = combine(
@@ -159,6 +159,10 @@ class CupSetupViewModel @Inject constructor(
         val leagueId = state.selectedLeagueId ?: return
         if (state.selectedClubIds.size < 2) {
             _feedback.value = "Selecione pelo menos 2 clubes."
+            return
+        }
+        if (state.selectedClubIds.size > 64) {
+            _feedback.value = "A Copa aceita no máximo 64 clubes. Desmarque ${state.selectedClubIds.size - 64}."
             return
         }
 
