@@ -85,7 +85,7 @@ interface OnlineSyncDao {
     fun observeNewsCandidates(): Flow<List<OnlineSyncCandidate>>
 
     @Query("""
-        SELECT 'ARENA' AS entityType, d.id AS localId, l.cloudLeagueId AS cloudLeagueId, d.createdAt AS updatedAt
+        SELECT 'ARENA' AS entityType, d.id AS localId, l.cloudLeagueId AS cloudLeagueId, COALESCE(d.resolvedAt, d.createdAt) AS updatedAt
         FROM arena_duels d JOIN leagues l ON l.id = d.leagueId
         WHERE l.isOnline = 1 AND l.cloudLeagueId IS NOT NULL
     """)

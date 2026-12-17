@@ -821,7 +821,7 @@ class OnlineSportsSyncManager @Inject constructor(
         "TRANSFER" -> transferDao.findById(id)?.createdAt
         "PLAYER" -> playerDao.findById(id)?.updatedAt
         "NEWS" -> newsDao.findById(id)?.publishedAt
-        "ARENA" -> database.arenaDao().findById(id)?.createdAt
+        "ARENA" -> database.arenaDao().findById(id)?.let { it.resolvedAt ?: it.createdAt }
         "GOAL_EVENT" -> goalEventDao.findById(id)?.createdAt
         "AUCTION_LOT" -> auctionDao.findLotById(id)?.createdAt
         "AUCTION_ITEM" -> auctionDao.findItemById(id)?.createdAt
